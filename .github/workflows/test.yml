@@ -1,0 +1,28 @@
+name: Test formula
+on: [pull_request, push]
+permissions:
+  contents: read
+jobs:
+  install:
+    strategy:
+      matrix:
+        os: [macos-15, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_ANALYTICS: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install and test the checked-out formula
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          fi
+          brew tap catchr/tap "$GITHUB_WORKSPACE"
+          cmp Formula/catchr.rb "$(brew --repo catchr/tap)/Formula/catchr.rb"
+          brew install catchr/tap/catchr
+          brew test catchr/tap/catchr
+          catchr --version
